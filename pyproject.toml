@@ -1,0 +1,67 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "prompt-automation"
+version = "0.1.0"
+description = "Structured LangChain + Gemini pipeline for AI and quantum feasibility reports."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Prompt Automation Team" }]
+dependencies = [
+    "langchain==1.5.2",
+    "langchain-core==1.8.5",
+    "langchain-google-genai==4.5.3",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.3",
+    "python-dotenv==1.2.4",
+    "rich==15.0.0",
+]
+
+[project.scripts]
+prompt-automation = "prompt_automation.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "B", "UP", "N", "S"]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["prompt_automation", "tests"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101", "S105", "S106"]
+
+[tool.black]
+line-length = 88
+target-version = ["py311"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+mypy_path = "src"
+packages = ["prompt_automation"]
+warn_return_any = true
+warn_unused_configs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+addopts = "-v --cov=prompt_automation --cov-report=term-missing"
+
+[tool.coverage.run]
+source = ["src/prompt_automation"]
+omit = ["*/__main__.py"]
+
+[tool.bandit]
+targets = ["src"]
+exclude_dirs = ["tests", ".venv"]
