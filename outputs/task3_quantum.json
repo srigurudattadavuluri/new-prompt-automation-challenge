@@ -1,0 +1,107 @@
+{
+  "task_name": "quantum",
+  "criticality": "high",
+  "prompt_version": "quantum-v1.0",
+  "model_used": "gemini-2.5-flash",
+  "summary": "Quantum computing is not a general replacement for classical AI across e-commerce or medical automation workflows. Classical AI handles language, perception, and orchestration effectively today, whereas quantum suits narrow mathematical optimization and physical simulation problems on noisy hardware.",
+  "uncertainty_notes": [
+    "Fault-tolerant quantum timelines depend on breakthroughs in logical qubit error correction.",
+    "Classical heuristic solvers continue improving, raising the bar for practical quantum advantage."
+  ],
+  "human_review_required": true,
+  "technology_state_note": "This assessment reflects the current state of technology (NISQ-era quantum devices with limited logical qubits alongside mature cloud-deployed classical AI).",
+  "low_criticality": {
+    "criticality": "low",
+    "verdict": "Use classical AI exclusively; quantum offers zero practical advantage for low-criticality tasks.",
+    "comparisons": [
+      {
+        "dimension": "Maturity",
+        "ai_assessment": "Production-mature APIs, foundation models, and standard software pipelines.",
+        "quantum_assessment": "Experimental NISQ hardware; practical utility for routine automation is unproven."
+      },
+      {
+        "dimension": "Availability & Cost",
+        "ai_assessment": "Ubiquitous, low-cost pay-per-token cloud APIs and commodity GPUs.",
+        "quantum_assessment": "Scarce cloud queue access and high cost per shot with little ROI for simple tasks."
+      },
+      {
+        "dimension": "Type of Problem Suited",
+        "ai_assessment": "Text generation, tagging, search, summarization, and FAQ routing.",
+        "quantum_assessment": "Narrow algebraic/combinatorial kernels; poorly suited to text or CRUD workflows."
+      },
+      {
+        "dimension": "Error Rates & Reliability",
+        "ai_assessment": "Deterministic infra with manageable prompt/schema validation.",
+        "quantum_assessment": "High gate noise, decoherence, and stochastic measurement variance."
+      },
+      {
+        "dimension": "Tooling & Talent",
+        "ai_assessment": "Large ecosystem (LangChain, Pydantic, Python) and broad engineering talent.",
+        "quantum_assessment": "Specialized SDKs (Qiskit/Cirq) requiring scarce quantum physics expertise."
+      }
+    ]
+  },
+  "medium_criticality": {
+    "criticality": "medium",
+    "verdict": "Classical AI with RAG and human gates handles medium-criticality business workflows; quantum is limited to narrow R&D optimization pilots.",
+    "comparisons": [
+      {
+        "dimension": "Maturity",
+        "ai_assessment": "Proven in enterprise support triage, catalog enrichment, and recommendations.",
+        "quantum_assessment": "Pre-commercial for business operations; hybrid heuristics still lag classical solvers."
+      },
+      {
+        "dimension": "Availability & Cost",
+        "ai_assessment": "Predictable SLA-backed cloud endpoints with bounded token budgets.",
+        "quantum_assessment": "Limited QPU throughput and high integration overhead for marginal gains."
+      },
+      {
+        "dimension": "Type of Problem Suited",
+        "ai_assessment": "Unstructured customer data, semantic search, and workflow orchestration.",
+        "quantum_assessment": "Specialized supply-chain routing or portfolio optimization prototypes."
+      },
+      {
+        "dimension": "Error Rates & Reliability",
+        "ai_assessment": "Mitigated via structured schemas, retries, fallbacks, and human approvals.",
+        "quantum_assessment": "Error mitigation consumes substantial overhead and limits circuit depth."
+      },
+      {
+        "dimension": "Tooling & Talent",
+        "ai_assessment": "Mature observability, testing, CI/CD, and security guardrails.",
+        "quantum_assessment": "Immature production DevOps and scarce hybrid classical-quantum engineers."
+      }
+    ]
+  },
+  "high_criticality": {
+    "criticality": "high",
+    "verdict": "Supervised classical AI supports clinicians under strict guardrails; noisy quantum hardware is unsuitable for safety-critical operational decisions.",
+    "comparisons": [
+      {
+        "dimension": "Maturity",
+        "ai_assessment": "Viable for regulated decision support under human review and clinical governance.",
+        "quantum_assessment": "Not fault-tolerant; unsuitable for live safety-critical healthcare workflows."
+      },
+      {
+        "dimension": "Availability & Cost",
+        "ai_assessment": "Deployable in HIPAA/DPDP-compliant private clouds with predictable latency.",
+        "quantum_assessment": "Insufficient reliability, compliance certification, and real-time availability."
+      },
+      {
+        "dimension": "Type of Problem Suited",
+        "ai_assessment": "Clinical summarization, guideline lookup, and triage support with human oversight.",
+        "quantum_assessment": "Long-horizon molecular simulation and drug-discovery research rather than point-of-care automation."
+      },
+      {
+        "dimension": "Error Rates & Reliability",
+        "ai_assessment": "Requires human review and grounding to mitigate hallucination and bias risks.",
+        "quantum_assessment": "Physical qubit noise without full fault-tolerant error correction cannot meet clinical SLAs."
+      },
+      {
+        "dimension": "Tooling & Talent",
+        "ai_assessment": "Established governance, audit logging, and clinical AI validation playbooks.",
+        "quantum_assessment": "No clinical regulatory framework or production tooling for real-time care delivery."
+      }
+    ]
+  },
+  "overall_recommendation": "Adopt classical AI with structured outputs, RAG grounding, and human-in-the-loop controls for enterprise and supervised clinical workflows. Reserve quantum computing for narrow long-term R&D in combinatorial optimization and molecular simulation."
+}

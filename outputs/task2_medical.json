@@ -1,0 +1,64 @@
+{
+  "task_name": "medical",
+  "criticality": "high",
+  "prompt_version": "medical-v1.0",
+  "model_used": "gemini-2.5-flash",
+  "summary": "AI is feasible in healthcare strictly as supervised clinical decision support and administrative assistance; full autonomous clinical automation is not safe today due to hallucination, accountability, bias, and safety risks.",
+  "uncertainty_notes": [
+    "Clinical validation performance depends heavily on local patient population distribution.",
+    "Regulatory clearance requirements vary by jurisdiction depending on intended clinical use."
+  ],
+  "human_review_required": true,
+  "is_feasible_autonomous": false,
+  "is_feasible_decision_support": true,
+  "safety_verdict": "Supervised decision support only: AI may assist clinicians with triage organization, documentation, and literature synthesis, but full automation is not safe today and every clinical judgment requires qualified human review.",
+  "disclaimer": "Decision support only, requires clinician review before any diagnostic, triage, or patient-care action.",
+  "pros": [
+    "Faster preliminary triage intake and urgency flagging for overloaded care teams.",
+    "Clinical documentation help such as structured SOAP note drafting from encounter notes.",
+    "Greater consistency in applying standardized clinical checklists and guidelines.",
+    "Improved accessibility of medical knowledge summaries in resource-constrained clinics.",
+    "Reduced administrative workload, allowing clinicians more direct patient time."
+  ],
+  "cons": [
+    "Hallucination risk producing plausible-sounding but fabricated clinical facts or citations.",
+    "Demographic and dataset bias that can degrade performance across underrepresented groups.",
+    "Strict privacy and regulatory exposure around sensitive health records (PHI).",
+    "Accountability and medical-malpractice ambiguity when errors occur in care pathways.",
+    "Clinician over-reliance (automation bias) reducing independent verification vigilance."
+  ],
+  "risks": [
+    {
+      "description": "Fabricated clinical references or missed red-flag symptoms in triage.",
+      "severity": "high",
+      "mitigation": "Mandate clinician review and ground outputs in peer-reviewed guidelines."
+    },
+    {
+      "description": "Unauthorized exposure of Protected Health Information (PHI).",
+      "severity": "high",
+      "mitigation": "De-identify inputs before inference and operate inside compliant infrastructure."
+    },
+    {
+      "description": "Unequal accuracy across age, sex, or ethnic patient cohorts.",
+      "severity": "high",
+      "mitigation": "Conduct subgroup validation audits and report confidence/uncertainty limits."
+    },
+    {
+      "description": "Automation bias leading staff to accept incorrect model summaries.",
+      "severity": "medium",
+      "mitigation": "Surface source citations, uncertainty notes, and require active sign-off."
+    }
+  ],
+  "mitigations": [
+    "Mandatory qualified clinician review for every clinical summary or triage flag.",
+    "Grounding all clinical synthesis in verified, versioned medical knowledge bases.",
+    "Strict de-identification of patient identifiers before any prompt construction.",
+    "Continuous post-deployment safety, drift, and bias monitoring with incident escalation.",
+    "Zero autonomous prescribing, dosing, or diagnostic sign-off capabilities."
+  ],
+  "compliance_frameworks": [
+    "HIPAA (United States health data privacy and security)",
+    "DPDP Act 2023 (India Digital Personal Data Protection compliance)",
+    "ISO 13485 / SaMD clinical quality management principles"
+  ]
+}

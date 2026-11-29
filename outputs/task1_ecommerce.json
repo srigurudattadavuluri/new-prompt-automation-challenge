@@ -1,0 +1,56 @@
+{
+  "task_name": "ecommerce",
+  "criticality": "medium",
+  "prompt_version": "ecommerce-v1.0",
+  "model_used": "gemini-2.5-flash",
+  "summary": "AI automation is practical and commercially viable for medium-criticality e-commerce operations when paired with catalog grounding (RAG), structured outputs, and human approval gates for financial actions.",
+  "uncertainty_notes": [
+    "Accuracy varies with catalog cleanliness and RAG retrieval quality.",
+    "Fraud patterns evolve rapidly and require ongoing rule tuning alongside LLM checks."
+  ],
+  "human_review_required": true,
+  "is_feasible": true,
+  "feasibility_rationale": "E-commerce workflows such as content generation, support triage, and review summarization tolerate occasional imperfection when non-financial actions are grounded in authoritative store data and refund/pricing changes require human or deterministic rule approval.",
+  "use_cases": [
+    "Product description and attribute enrichment from supplier specs",
+    "Customer support ticket classification, routing, and draft replies",
+    "Customer review summarization highlighting recurring quality themes",
+    "Personalized product recommendations grounded in live inventory",
+    "Order-status FAQ answering via retrieval over verified order APIs"
+  ],
+  "risks": [
+    {
+      "description": "Hallucinated product prices, stock levels, or return policies.",
+      "severity": "high",
+      "mitigation": "Ground responses strictly in live catalog and policy RAG indices."
+    },
+    {
+      "description": "Unauthorized or erroneous refunds and store-credit issuances.",
+      "severity": "high",
+      "mitigation": "Require human approval or deterministic policy engine checks before financial mutations."
+    },
+    {
+      "description": "Customer PII or order-history leakage across support sessions.",
+      "severity": "high",
+      "mitigation": "Apply PII masking prior to model calls and isolate session context."
+    },
+    {
+      "description": "Prompt injection embedded in customer support messages or product reviews.",
+      "severity": "medium",
+      "mitigation": "Sanitize inputs, isolate user text in templates, and validate outputs against Pydantic schemas."
+    },
+    {
+      "description": "Recommendation or pricing bias and automated promo-abuse fraud.",
+      "severity": "medium",
+      "mitigation": "Enforce spending/discount caps, fraud anomaly rules, and immutable audit logs."
+    }
+  ],
+  "mitigations": [
+    "Ground all product, inventory, and policy claims in the authoritative catalog via RAG.",
+    "Gate refunds, cancellations, and price overrides behind human-in-the-loop approval.",
+    "Enforce native structured JSON schemas (Pydantic) for all downstream tool payloads.",
+    "Mask customer PII before logging or prompting and retain immutable audit logs.",
+    "Configure per-transaction spending limits and automated anomaly alerts."
+  ],
+  "human_in_the_loop_recommendation": "Automate low-risk drafting and triage while requiring human sign-off for refunds above threshold, policy exceptions, and bulk catalog updates."
+}
