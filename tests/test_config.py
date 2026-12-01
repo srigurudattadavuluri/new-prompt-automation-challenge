@@ -1,8 +1,9 @@
-"""Tests for configuration loading, validation, and secret masking."""
+"""Tests for configuration loading, validation, caching, and secret masking."""
 
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
 
 import pytest
@@ -23,10 +24,28 @@ def test_load_settings_missing_api_key_fails_fast(
     """Missing GOOGLE_API_KEY raises ConfigurationError."""
     monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
     empty_env = tmp_path / ".env"
-    empty_env.write_text("MODEL_NAME=gemini-2.5-flash\n", encoding="utf-8")
+    empty_env.write_text("MODEL_NAME=gemini-3.5-flash\n", encoding="utf-8")
 
     with pytest.raises(ConfigurationError, match="GOOGLE_API_KEY"):
         load_settings(env_file=empty_env)
+
+
+def test_load_settings_does_not_leak_unrelated_env_vars_globally(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """pydantic-settings reads .env without exporting unrelated keys into os.environ."""
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("UNRELATED_ENV_SETTING", raising=False)
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "GOOGLE_API_KEY=valid-isolated-key\nUNRELATED_ENV_SETTING=should_not_export\n",
+        encoding="utf-8",
+    )
+
+    settings = load_settings(env_file=env_file)
+    assert settings.google_api_key.get_secret_value() == "valid-isolated-key"
+    assert "UNRELATED_ENV_SETTING" not in os.environ
+    assert os.environ.get("GOOGLE_API_KEY") == "valid-isolated-key"
 
 
 @pytest.mark.parametrize("bad_key", ["", "   ", "your_key_here", "CHANGEME"])
@@ -90,10 +109,10 @@ def test_logging_filter_redacts_api_keys(caplog: pytest.LogCaptureFixture) -> No
         log_task_event(logger, "Task metadata", task_name="ecommerce", latency_ms=12.34)
 
 
-def test_create_chat_model_uses_settings_and_handles_init_failure(
+def test_create_chat_model_disables_client_retries_and_sets_thinking_config(
     monkeypatch: pytest.MonkeyPatch, sample_settings: Settings
 ) -> None:
-    """Factory passes Settings fields without passing the raw API key as code literal."""
+    """Factory sets max_retries=0 and uses thinking_config for Gemini 3.x models."""
     captured: dict[str, object] = {}
 
     class _DummyChatModel:
@@ -103,13 +122,19 @@ def test_create_chat_model_uses_settings_and_handles_init_failure(
     monkeypatch.setattr(
         "prompt_automation.llm.factory.ChatGoogleGenerativeAI", _DummyChatModel
     )
-    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
 
-    create_chat_model(sample_settings, model_name="gemini-2.5-flash-lite")
-    assert captured["model"] == "gemini-2.5-flash-lite"
-    assert captured["temperature"] == sample_settings.temperature
-    assert captured["max_output_tokens"] == sample_settings.max_output_tokens
+    create_chat_model(
+        sample_settings, model_name="gemini-3.5-flash-lite", max_output_tokens=1500
+    )
+    assert captured["model"] == "gemini-3.5-flash-lite"
+    assert captured["max_retries"] == 0
+    assert captured["max_output_tokens"] == 1500
+    assert captured["thinking_config"] == {"thinking_level": "LOW"}
     assert "google_api_key" not in captured
+
+    captured.clear()
+    create_chat_model(sample_settings, model_name="gemini-2.5-flash")
+    assert captured["thinking_budget"] == 512
 
     def _fail_init(**_kwargs: object) -> object:
         raise RuntimeError("client init error")

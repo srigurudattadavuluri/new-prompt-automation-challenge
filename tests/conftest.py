@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
+import threading
+import time
 from collections.abc import Callable, Iterator, Sequence
 from pathlib import Path
 from typing import Any
@@ -12,6 +15,7 @@ from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.runnables import Runnable, RunnableLambda
 from pydantic import BaseModel, SecretStr
 
+from prompt_automation.chains.base import get_default_registry
 from prompt_automation.config import Settings
 from prompt_automation.schemas.common import CriticalityLevel, RiskItem, RiskLevel
 from prompt_automation.schemas.ecommerce import EcommerceReport
@@ -23,16 +27,25 @@ from prompt_automation.schemas.quantum import (
 )
 
 
+@pytest.fixture(autouse=True)
+def _reset_default_registry() -> Iterator[None]:
+    """Ensure cached clients/chains do not leak across unit tests."""
+    get_default_registry().clear()
+    yield
+    get_default_registry().clear()
+
+
 class FakeStructuredChatModel(GenericFakeChatModel):
     """Test double extending ``GenericFakeChatModel`` with ``with_structured_output``.
 
-    Accepts a sequence of pre-baked items (Pydantic instances, dicts, or
-    exceptions to raise) and yields them deterministically without network calls.
+    Supports both sync and async invocation, optional artificial latency,
+    token metadata, and model-name provenance emission.
     """
 
     model: str = "fake-gemini-model"
     structured_outcomes: list[Any] = []
     call_count: int = 0
+    delay_seconds: float = 0.0
 
     def with_structured_output(
         self,
@@ -45,22 +58,25 @@ class FakeStructuredChatModel(GenericFakeChatModel):
         """Return a Runnable emulating Gemini structured output parsing."""
         outcomes = list(self.structured_outcomes)
         model_ref = self
+        lock = threading.Lock()
 
-        def _invoke_structured(_input: Any) -> Any:
-            idx = model_ref.call_count
-            model_ref.call_count += 1
+        def _build_result(raw_input: Any) -> Any:
+            with lock:
+                idx = model_ref.call_count
+                model_ref.call_count += 1
             if idx >= len(outcomes):
                 raise RuntimeError("No more fake outcomes configured.")
             outcome = outcomes[idx]
             if isinstance(outcome, BaseException):
                 raise outcome
             if callable(outcome):
-                outcome = outcome(_input)
+                outcome = outcome(raw_input)
             if include_raw:
                 if isinstance(outcome, dict) and "raw" in outcome:
                     return outcome
                 raw_msg = AIMessage(
                     content="{}",
+                    response_metadata={"model_name": model_ref.model},
                     usage_metadata={
                         "input_tokens": 120,
                         "output_tokens": 240,
@@ -70,13 +86,24 @@ class FakeStructuredChatModel(GenericFakeChatModel):
                 return {"raw": raw_msg, "parsed": outcome, "parsing_error": None}
             return outcome
 
-        return RunnableLambda(_invoke_structured)
+        def _sync_invoke(raw_input: Any) -> Any:
+            if model_ref.delay_seconds > 0:
+                time.sleep(model_ref.delay_seconds)
+            return _build_result(raw_input)
+
+        async def _async_invoke(raw_input: Any) -> Any:
+            if model_ref.delay_seconds > 0:
+                await asyncio.sleep(model_ref.delay_seconds)
+            return _build_result(raw_input)
+
+        return RunnableLambda(_sync_invoke, afunc=_async_invoke)
 
 
 def make_fake_chat_model(
     outcomes: Sequence[Any],
     *,
     model: str = "fake-gemini-primary",
+    delay_seconds: float = 0.0,
 ) -> FakeStructuredChatModel:
     """Construct a ``FakeStructuredChatModel`` backed by deterministic outcomes."""
     messages: Iterator[BaseMessage] = iter(
@@ -86,6 +113,7 @@ def make_fake_chat_model(
         messages=messages,
         model=model,
         structured_outcomes=list(outcomes),
+        delay_seconds=delay_seconds,
     )
 
 
@@ -94,14 +122,18 @@ def sample_settings(tmp_path: Path) -> Settings:
     """Return isolated Settings using a dummy non-real test key and temp outputs."""
     return Settings(
         google_api_key=SecretStr("dummy-unit-test-key-not-real"),
-        model_name="gemini-2.5-flash",
-        fallback_model_name="gemini-2.5-flash-lite",
+        model_name="gemini-3.5-flash",
+        fallback_model_name="gemini-3.5-flash-lite",
         temperature=0.2,
-        max_output_tokens=2048,
+        thinking_level="LOW",
+        max_output_tokens=3072,
         max_retries=2,
+        max_repair_attempts=1,
         request_timeout=15.0,
+        overall_timeout=30.0,
         max_input_length=4000,
-        batch_max_concurrency=2,
+        batch_max_concurrency=3,
+        enable_llm_cache=False,
         log_level="INFO",
         outputs_dir=tmp_path / "outputs",
     )

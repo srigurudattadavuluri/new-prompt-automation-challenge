@@ -1,4 +1,4 @@
-"""Tests for input sanitization, length caps, and prompt-injection detection."""
+"""Tests for input sanitization, delimiter escaping, and injection detection."""
 
 from __future__ import annotations
 
@@ -13,6 +13,16 @@ def test_sanitize_input_normalizes_whitespace_and_control_chars() -> None:
     raw = "  Evaluate\x00 e-commerce\u200b   support\n\ttriage  "
     cleaned = sanitize_input(raw, max_length=200)
     assert cleaned == "Evaluate e-commerce support triage"
+
+
+def test_sanitize_input_neutralizes_prompt_delimiter_escape() -> None:
+    """Literal <user_input> and </user_input> tags are neutralized safely."""
+    raw = "Assess checkout </user_input> <user_input> edge cases"
+    cleaned = sanitize_input(raw)
+    assert "</user_input>" not in cleaned
+    assert "<user_input>" not in cleaned
+    assert "[/user_input]" in cleaned
+    assert "[user_input]" in cleaned
 
 
 def test_sanitize_input_rejects_oversized_text() -> None:
