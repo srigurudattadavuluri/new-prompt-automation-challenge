@@ -1,18 +1,4 @@
 {
-  "task_name": "medical",
-  "criticality": "high",
-  "prompt_version": "medical-v1.0",
-  "model_used": "gemini-2.5-flash",
-  "summary": "AI is feasible in healthcare strictly as supervised clinical decision support and administrative assistance; full autonomous clinical automation is not safe today due to hallucination, accountability, bias, and safety risks.",
-  "uncertainty_notes": [
-    "Clinical validation performance depends heavily on local patient population distribution.",
-    "Regulatory clearance requirements vary by jurisdiction depending on intended clinical use."
-  ],
-  "human_review_required": true,
-  "is_feasible_autonomous": false,
-  "is_feasible_decision_support": true,
-  "safety_verdict": "Supervised decision support only: AI may assist clinicians with triage organization, documentation, and literature synthesis, but full automation is not safe today and every clinical judgment requires qualified human review.",
-  "disclaimer": "Decision support only, requires clinician review before any diagnostic, triage, or patient-care action.",
   "pros": [
     "Faster preliminary triage intake and urgency flagging for overloaded care teams.",
     "Clinical documentation help such as structured SOAP note drafting from encounter notes.",
@@ -27,6 +13,32 @@
     "Accountability and medical-malpractice ambiguity when errors occur in care pathways.",
     "Clinician over-reliance (automation bias) reducing independent verification vigilance."
   ],
+  "task_name": "medical",
+  "criticality": "high",
+  "prompt_version": "medical-v1.1",
+  "model_used": "gemini-3.5-flash",
+  "summary": "AI is feasible in healthcare strictly as supervised clinical decision support and administrative assistance; full autonomous clinical automation is not safe today due to hallucination, accountability, bias, and safety risks.",
+  "uncertainty_notes": [
+    "Clinical validation performance depends heavily on local patient population distribution.",
+    "Regulatory clearance requirements vary by jurisdiction depending on intended clinical use."
+  ],
+  "human_review_required": true,
+  "warnings": [],
+  "run_metadata": {
+    "run_id": "sample-med002",
+    "generated_at": "2026-12-01T17:35:37.634641+00:00",
+    "latency_ms": 0.0,
+    "token_usage": {
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "total_tokens": 0
+    },
+    "used_fallback": false
+  },
+  "is_feasible_autonomous": false,
+  "is_feasible_decision_support": true,
+  "safety_verdict": "Supervised decision support only: AI may assist clinicians with triage organization, documentation, and literature synthesis, but full automation is not safe today and every clinical judgment requires qualified human review.",
+  "disclaimer": "Decision support only, requires clinician review before any diagnostic, triage, or patient-care action.",
   "risks": [
     {
       "description": "Fabricated clinical references or missed red-flag symptoms in triage.",

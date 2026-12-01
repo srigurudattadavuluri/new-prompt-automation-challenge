@@ -2,45 +2,44 @@
 
 This document maps each evaluation criterion directly to the files, classes, and functions that implement and verify it.
 
-## 1. Coding Style
+## 1. Coding Style & Completion
 
 | Requirement | Evidence (File & Symbol) |
 | --- | --- |
-| Strict type hints (`mypy --strict`) | All modules under `src/prompt_automation/`, configured in `pyproject.toml` (`[tool.mypy]`) |
+| Strict type hints (`mypy --strict`) + `py.typed` | All modules under `src/prompt_automation/`, `py.typed`, `[tool.mypy]` in `pyproject.toml` |
 | Google-style docstrings on public modules, classes, functions | `config.py`, `exceptions.py`, `llm/factory.py`, `chains/base.py`, `security/*.py`, `services/report_writer.py` |
-| PEP 8 formatting & lint rules | `pyproject.toml` (`[tool.ruff]`, `[tool.black]`), enforced in `.github/workflows/ci.yml` |
-| Single-responsibility functions (~<= 40 lines), no duplication | Shared chain pipeline in `chains/base.py` (`build_structured_chain`, `run_task_chain`, `run_batch`); thin wrappers in `ecommerce_chain.py`, `medical_chain.py`, `quantum_chain.py` |
-| No magic numbers; no `print()` outside CLI | Constants & bounds in `config.py` (`Settings`); structured logging in `logging_config.py`; Rich console output isolated to `cli.py` |
+| PEP 8 formatting & lint rules (aligned pre-commit + dev pins) | `pyproject.toml`, `.pre-commit-config.yaml`, `.github/workflows/ci.yml` (Python 3.11 & 3.12 matrix) |
+| Zero dead/unwired exports | `ProsCons` inherited by `MedicalReport`; `TransientLLMError` & `compute_backoff_delay` wired in `retry.py`/`chains/base.py`; `arun_batch` wired in `cli.py --input-file` |
+| Rich CLI ergonomics & clean handling | `cli.py`: `--task`, `--input`, `--input-file`, `--output-dir`, `--format`, `--model`, `--skip-existing`, `--verbose`, `--version`, Rich spinner |
 
 ## 2. Error Handling
 
 | Requirement | Evidence (File & Symbol) |
 | --- | --- |
-| Custom exception hierarchy | `exceptions.py`: `PromptAutomationError`, `ConfigurationError`, `InputValidationError`, `LLMInvocationError`, `OutputParsingError`, `GuardrailViolationError`, `ReportWriteError` |
-| Explicit cause preservation (`raise ... from err`) | `config.py:load_settings`, `llm/factory.py:create_chat_model`, `chains/base.py:_unwrap_structured_output`, `chains/base.py:run_task_chain`, `services/report_writer.py:write_report` |
-| Specific failure modes handled | Missing/bad key (`config.py`, `chains/base.py:_classify_execution_error`), network/timeout/429 (`utils/retry.py:is_transient_error`, `chains/base.py`), safety block/empty (`chains/base.py:_check_raw_response`), malformed JSON/schema (`chains/base.py:_unwrap_structured_output`), file write error (`services/report_writer.py:write_report`) |
-| Bounded retries on transient errors only | `utils/retry.py:is_transient_error`, `chains/base.py:build_structured_chain` |
-| Graceful CLI exit codes without stack traces | `cli.py:main`, `cli.py:_map_exit_code` |
-| Verified by unit tests | `tests/test_config.py`, `tests/test_error_handling.py`, `tests/test_cli.py` |
+| Custom exception hierarchy + last-resort CLI catch | `exceptions.py`; `cli.py:main` (`PromptAutomationError` + `Exception` fallback) |
+| Typed SDK error & daily quota classification | `utils/retry.py:classify_provider_error` (`genai_errors.APIError`, `httpx`, word-boundary fallback) |
+| Bounded schema/guardrail repair re-ask | `chains/base.py:_invoke_with_repair`, `chains/base.py:_ainvoke_with_repair` |
+| Actual model provenance & fallback logging | `chains/base.py:_ExecutionMetricsCallback`, `_resolve_provenance`, `status="fallback"` event |
+| Partial-failure isolation in batch & `--task all` | `chains/base.py:run_batch`, `arun_batch`, `cli.py:_execute_tasks_async` |
+| Atomic file writes & re-validated metadata | `services/report_writer.py:_atomic_write_text`; `chains/base.py:_finalize_report` (`model_validate`) |
 
-## 3. Correct LangChain API Usage
+## 3. Performance
 
 | Requirement | Evidence (File & Symbol) |
 | --- | --- |
-| Current non-deprecated APIs (`ChatGoogleGenerativeAI`, `ChatPromptTemplate`, LCEL `\|`) | `llm/factory.py:create_chat_model`, `prompts/*.py`, `chains/base.py:build_structured_chain` |
-| Native structured output (`method="json_schema"`, `include_raw=True`) | `chains/base.py:build_structured_chain`, `chains/base.py:_unwrap_structured_output` |
-| Resilience (`.with_retry()`, `.with_fallbacks()`) | `chains/base.py:build_structured_chain` |
-| Concurrency-limited `.batch()` & `RunnableConfig` metadata/tags | `chains/base.py:run_task_chain`, `chains/base.py:run_batch` |
-| `GOOGLE_API_KEY` read from environment, not passed in code | `config.py:load_settings`, `llm/factory.py:create_chat_model` |
-| Pinned versions & `google-genai` SDK note | `requirements.txt`, `pyproject.toml`, `README.md` |
+| Async concurrency for `--task all` & `--input-file` | `cli.py:_execute_tasks_async` (`asyncio.gather`), `chains/base.py:arun_task_chain`, `arun_batch` |
+| Reusable clients & compiled LCEL chains | `chains/base.py:ChainRegistry` |
+| Single retry layer + overall time budget | `llm/factory.py:create_chat_model` (`max_retries=0`), `chains/base.py:_ainvoke_with_repair` (`overall_timeout`) |
+| LLM & disk output caching | `llm/factory.py:configure_llm_cache` (`InMemoryCache`), `cli.py:--skip-existing` |
+| Per-task token caps & `thinking_config` | `config.py:Settings.max_tokens_for_task`, `llm/factory.py:create_chat_model` |
+| Accumulated token & latency tracking | `chains/base.py:_ExecutionMetricsCallback`, `schemas/common.py:RunMetadata` |
+| Linear-time Luhn card check (no catastrophic regex) | `security/guardrails.py:_CARD_CANDIDATE_PATTERN`, `_passes_luhn` |
 
 ## 4. Secure Coding
 
 | Requirement | Evidence (File & Symbol) |
 | --- | --- |
-| Zero hardcoded secrets; `SecretStr` + `.env.example` + `.gitignore` | `config.py:Settings`, `.env.example`, `.gitignore`, `logging_config.py:SecretRedactingFilter` |
-| Input sanitization & prompt-injection defense | `security/sanitizer.py:sanitize_input`, `prompts/*.py` (`<user_input>` isolation) |
-| Post-parse output guardrails (medical safety, PII, secrets) | `security/guardrails.py:validate_output` |
-| Path-traversal-safe report writing | `services/report_writer.py:_resolve_safe_stem`, `services/report_writer.py:_validate_target_path` |
-| Dependency & SAST hygiene | `.github/workflows/ci.yml` (`bandit`, `pip-audit`), `.pre-commit-config.yaml` (`detect-secrets`) |
-| Privacy & least-privilege cost caps | `config.py` (`request_timeout`, `max_output_tokens`, `max_retries`), `SECURITY.md` |
+| Zero hardcoded secrets; isolated `.env` read | `config.py:load_settings`, `SecretStr`, `logging_config.py:SecretRedactingFilter` |
+| Delimiter breakout neutralization + injection filter | `security/sanitizer.py:_neutralize_delimiters`, `sanitize_input` |
+| Tightened clinical guardrails & PII blocking | `security/guardrails.py:_check_medical_safety`, `_check_secrets_and_pii` |
+| Secret scanning & SAST in CI | `.github/workflows/ci.yml` (`bandit`, `detect-secrets`, `pip-audit`) |

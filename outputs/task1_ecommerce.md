@@ -2,9 +2,14 @@
 
 - **Task:** `ecommerce`
 - **Criticality:** `medium`
-- **Model Used:** `gemini-2.5-flash`
-- **Prompt Version:** `ecommerce-v1.0`
+- **Model Used:** `gemini-3.5-flash`
+- **Prompt Version:** `ecommerce-v1.1`
 - **Human Review Required:** `True`
+- **Run ID:** `sample-ecom01`
+- **Generated At:** `2026-12-01T17:35:37.634641+00:00`
+- **Latency:** `0.00 ms`
+- **Token Usage:** `input_tokens=0, output_tokens=0, total_tokens=0`
+- **Fallback Used:** `False`
 
 ## Executive Summary
 
@@ -29,7 +34,7 @@ E-commerce workflows such as content generation, support triage, and review summ
 - **[HIGH]** Hallucinated product prices, stock levels, or return policies. — *Mitigation:* Ground responses strictly in live catalog and policy RAG indices.
 - **[HIGH]** Unauthorized or erroneous refunds and store-credit issuances. — *Mitigation:* Require human approval or deterministic policy engine checks before financial mutations.
 - **[HIGH]** Customer PII or order-history leakage across support sessions. — *Mitigation:* Apply PII masking prior to model calls and isolate session context.
-- **[MEDIUM]** Prompt injection embedded in customer support messages or product reviews. — *Mitigation:* Sanitize inputs, isolate user text in templates, and validate outputs against Pydantic schemas.
+- **[MEDIUM]** Prompt injection embedded in customer support messages or product reviews. — *Mitigation:* Sanitize inputs, neutralize delimiters, and validate outputs against Pydantic schemas.
 - **[MEDIUM]** Recommendation or pricing bias and automated promo-abuse fraud. — *Mitigation:* Enforce spending/discount caps, fraud anomaly rules, and immutable audit logs.
 
 ## Recommended Mitigations

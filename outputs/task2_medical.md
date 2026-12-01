@@ -2,9 +2,14 @@
 
 - **Task:** `medical`
 - **Criticality:** `high`
-- **Model Used:** `gemini-2.5-flash`
-- **Prompt Version:** `medical-v1.0`
+- **Model Used:** `gemini-3.5-flash`
+- **Prompt Version:** `medical-v1.1`
 - **Human Review Required:** `True`
+- **Run ID:** `sample-med002`
+- **Generated At:** `2026-12-01T17:35:37.634641+00:00`
+- **Latency:** `0.00 ms`
+- **Token Usage:** `input_tokens=0, output_tokens=0, total_tokens=0`
+- **Fallback Used:** `False`
 
 ## Executive Summary
 

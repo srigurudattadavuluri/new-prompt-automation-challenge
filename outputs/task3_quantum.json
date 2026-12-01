@@ -1,14 +1,26 @@
 {
   "task_name": "quantum",
   "criticality": "high",
-  "prompt_version": "quantum-v1.0",
-  "model_used": "gemini-2.5-flash",
+  "prompt_version": "quantum-v1.1",
+  "model_used": "gemini-3.5-flash",
   "summary": "Quantum computing is not a general replacement for classical AI across e-commerce or medical automation workflows. Classical AI handles language, perception, and orchestration effectively today, whereas quantum suits narrow mathematical optimization and physical simulation problems on noisy hardware.",
   "uncertainty_notes": [
     "Fault-tolerant quantum timelines depend on breakthroughs in logical qubit error correction.",
     "Classical heuristic solvers continue improving, raising the bar for practical quantum advantage."
   ],
   "human_review_required": true,
+  "warnings": [],
+  "run_metadata": {
+    "run_id": "sample-qtm003",
+    "generated_at": "2026-12-01T17:35:37.634641+00:00",
+    "latency_ms": 0.0,
+    "token_usage": {
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "total_tokens": 0
+    },
+    "used_fallback": false
+  },
   "technology_state_note": "This assessment reflects the current state of technology (NISQ-era quantum devices with limited logical qubits alongside mature cloud-deployed classical AI).",
   "low_criticality": {
     "criticality": "low",
