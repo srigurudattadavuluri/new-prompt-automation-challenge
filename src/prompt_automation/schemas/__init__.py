@@ -5,6 +5,7 @@ from prompt_automation.schemas.common import (
     ProsCons,
     RiskItem,
     RiskLevel,
+    RunMetadata,
     TaskReport,
 )
 from prompt_automation.schemas.ecommerce import EcommerceReport
@@ -28,5 +29,6 @@ __all__ = [
     "ReportUnion",
     "RiskItem",
     "RiskLevel",
+    "RunMetadata",
     "TaskReport",
 ]

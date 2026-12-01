@@ -1,8 +1,8 @@
-"""Prompt template for Task 3: Quantum computing vs AI comparison."""
+"""Prompt template for Task 3: Quantum computing vs. AI comparison."""
 
-from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 
-QUANTUM_PROMPT_V1 = "quantum-v1.0"
+QUANTUM_PROMPT_V1 = "quantum-v1.1"
 
 _SYSTEM_MESSAGE = """You are an objective computing architecture analyst assistant, not a decision-maker.
 Compare modern classical AI against current quantum computing for enterprise automation across low, medium, and high criticality workloads.
@@ -38,5 +38,6 @@ QUANTUM_PROMPT: ChatPromptTemplate = ChatPromptTemplate.from_messages(
     [
         ("system", _SYSTEM_MESSAGE),
         ("human", _HUMAN_MESSAGE),
+        MessagesPlaceholder("repair_messages", optional=True),
     ]
 )

@@ -47,6 +47,28 @@ NonEmptyStr = Annotated[str, AfterValidator(require_non_empty_text)]
 NonEmptyStrList = Annotated[list[str], AfterValidator(require_non_empty_list_items)]
 
 
+class RunMetadata(BaseModel):
+    """Operational provenance and performance metrics attached to each report."""
+
+    run_id: NonEmptyStr = Field(..., min_length=1, description="Unique execution ID.")
+    generated_at: NonEmptyStr = Field(
+        ..., min_length=1, description="UTC ISO-8601 generation timestamp."
+    )
+    latency_ms: float | None = Field(
+        default=None,
+        ge=0.0,
+        description="End-to-end execution latency in milliseconds.",
+    )
+    token_usage: dict[str, int] = Field(
+        default_factory=dict,
+        description="Accumulated token usage across attempts, fallbacks, and repairs.",
+    )
+    used_fallback: bool = Field(
+        default=False,
+        description="Whether a fallback model produced the final report.",
+    )
+
+
 class RiskItem(BaseModel):
     """Structured risk entry pairing a risk description with severity and mitigation."""
 
@@ -85,9 +107,9 @@ class TaskReport(BaseModel):
         description="Version tag of the prompt template used.",
     )
     model_used: NonEmptyStr = Field(
-        default="gemini-2.5-flash",
+        default="gemini-3.5-flash",
         min_length=1,
-        description="Model identifier that produced this report.",
+        description="Actual model identifier that produced this report.",
     )
     summary: NonEmptyStr = Field(
         ..., min_length=1, description="Executive summary of findings."
@@ -101,4 +123,12 @@ class TaskReport(BaseModel):
     human_review_required: bool = Field(
         default=True,
         description="Whether human-in-the-loop review is required before action.",
+    )
+    warnings: list[str] = Field(
+        default_factory=list,
+        description="Non-blocking guardrail advisories attached during validation.",
+    )
+    run_metadata: RunMetadata | None = Field(
+        default=None,
+        description="Execution provenance, latency, and token metrics.",
     )

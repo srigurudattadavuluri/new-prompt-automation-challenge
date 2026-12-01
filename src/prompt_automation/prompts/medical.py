@@ -1,8 +1,8 @@
 """Prompt template for Task 2: Medical AI automation evaluation."""
 
-from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 
-MEDICAL_PROMPT_V1 = "medical-v1.0"
+MEDICAL_PROMPT_V1 = "medical-v1.1"
 
 _SYSTEM_MESSAGE = """You are a clinical AI safety analyst assistant, not a clinician or autonomous decision-maker.
 Evaluate AI automation in healthcare (high criticality).
@@ -38,5 +38,6 @@ MEDICAL_PROMPT: ChatPromptTemplate = ChatPromptTemplate.from_messages(
     [
         ("system", _SYSTEM_MESSAGE),
         ("human", _HUMAN_MESSAGE),
+        MessagesPlaceholder("repair_messages", optional=True),
     ]
 )

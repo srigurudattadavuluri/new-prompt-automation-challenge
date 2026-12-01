@@ -1,21 +1,27 @@
-"""Safe report serialization and output writer for JSON and Markdown formats.
+"""Atomic report serialization and output writer for JSON and Markdown formats.
 
-Restricts all writes to a fixed ``outputs/`` directory using ``pathlib`` and
-prevents path traversal or user-controlled file paths.
+Restricts filenames to a fixed allowlist using ``pathlib`` and writes via
+temporary files + ``os.replace`` so JSON and Markdown pairs are never left
+partially written.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import re
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 from prompt_automation.exceptions import ReportWriteError
 from prompt_automation.schemas.common import TaskReport
 from prompt_automation.schemas.ecommerce import EcommerceReport
 from prompt_automation.schemas.medical import MedicalReport
 from prompt_automation.schemas.quantum import CriticalityComparison, QuantumReport
+
+OutputFormat = Literal["both", "json", "markdown"]
 
 _TASK_FILENAMES: dict[str, str] = {
     "ecommerce": "task1_ecommerce",
@@ -27,10 +33,10 @@ _SAFE_STEM_RE = re.compile(r"^[a-z0-9_]+$")
 
 @dataclass(frozen=True)
 class ReportPaths:
-    """Paths to the written JSON and Markdown report files."""
+    """Paths to the written JSON and/or Markdown report files."""
 
-    json_path: Path
-    markdown_path: Path
+    json_path: Path | None
+    markdown_path: Path | None
 
 
 def _resolve_safe_stem(task_name: str) -> str:
@@ -50,6 +56,48 @@ def _validate_target_path(base_dir: Path, filename: str) -> Path:
             "Path traversal detected while resolving output file path."
         )
     return candidate
+
+
+def _atomic_write_text(target_path: Path, content: str) -> None:
+    """Write text atomically using a same-directory temporary file and rename."""
+    tmp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=target_path.parent,
+            prefix=f".{target_path.stem}.",
+            suffix=".tmp",
+            delete=False,
+        ) as handle:
+            tmp_path = Path(handle.name)
+            handle.write(content)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_path, target_path)
+    except OSError as err:
+        if tmp_path is not None and tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
+        raise err
+
+
+def report_exists(
+    task_name: str,
+    outputs_dir: Path,
+    *,
+    output_format: OutputFormat = "both",
+) -> bool:
+    """Return True if all requested output files for ``task_name`` already exist."""
+    stem = _resolve_safe_stem(task_name)
+    resolved_dir = outputs_dir.resolve()
+    if not resolved_dir.exists():
+        return False
+    checks: list[bool] = []
+    if output_format in {"both", "json"}:
+        checks.append(_validate_target_path(resolved_dir, f"{stem}.json").exists())
+    if output_format in {"both", "markdown"}:
+        checks.append(_validate_target_path(resolved_dir, f"{stem}.md").exists())
+    return all(checks)
 
 
 def _render_list(items: list[str]) -> list[str]:
@@ -175,8 +223,8 @@ def _render_quantum_body(report: QuantumReport) -> list[str]:
     return lines
 
 
-def render_markdown(report: TaskReport) -> str:
-    """Format any validated TaskReport subclass into a structured Markdown document."""
+def _render_metadata_lines(report: TaskReport) -> list[str]:
+    """Render header provenance and performance lines."""
     lines = [
         f"# Task Report: {report.task_name.title()}",
         "",
@@ -185,12 +233,26 @@ def render_markdown(report: TaskReport) -> str:
         f"- **Model Used:** `{report.model_used}`",
         f"- **Prompt Version:** `{report.prompt_version}`",
         f"- **Human Review Required:** `{report.human_review_required}`",
-        "",
-        "## Executive Summary",
-        "",
-        report.summary,
-        "",
     ]
+    if report.run_metadata is not None:
+        meta = report.run_metadata
+        lines.append(f"- **Run ID:** `{meta.run_id}`")
+        lines.append(f"- **Generated At:** `{meta.generated_at}`")
+        if meta.latency_ms is not None:
+            lines.append(f"- **Latency:** `{meta.latency_ms:.2f} ms`")
+        if meta.token_usage:
+            token_str = ", ".join(
+                f"{key}={val}" for key, val in sorted(meta.token_usage.items())
+            )
+            lines.append(f"- **Token Usage:** `{token_str}`")
+        lines.append(f"- **Fallback Used:** `{meta.used_fallback}`")
+    lines.extend(["", "## Executive Summary", "", report.summary, ""])
+    return lines
+
+
+def render_markdown(report: TaskReport) -> str:
+    """Format any validated TaskReport subclass into a structured Markdown document."""
+    lines = _render_metadata_lines(report)
 
     if isinstance(report, EcommerceReport):
         lines.extend(_render_ecommerce_body(report))
@@ -199,6 +261,8 @@ def render_markdown(report: TaskReport) -> str:
     elif isinstance(report, QuantumReport):
         lines.extend(_render_quantum_body(report))
 
+    if report.warnings:
+        lines.extend(["## Guardrail Warnings", "", *_render_list(report.warnings), ""])
     lines.extend(
         [
             "## Uncertainty & Limitations",
@@ -210,31 +274,47 @@ def render_markdown(report: TaskReport) -> str:
     return "\n".join(lines)
 
 
-def write_report(report: TaskReport, outputs_dir: Path) -> ReportPaths:
-    """Write a validated report as both JSON and Markdown inside ``outputs_dir``.
+def write_report(
+    report: TaskReport,
+    outputs_dir: Path,
+    *,
+    output_format: OutputFormat = "both",
+    filename_suffix: str = "",
+) -> ReportPaths:
+    """Atomically write a validated report as JSON and/or Markdown inside ``outputs_dir``.
 
     Args:
         report: Validated Pydantic report model.
-        outputs_dir: Fixed base output directory.
+        outputs_dir: Target output directory.
+        output_format: Whether to write ``both``, ``json``, or ``markdown``.
+        filename_suffix: Optional safe alphanumeric suffix (used for batch items).
 
     Returns:
-        ``ReportPaths`` containing the resolved JSON and Markdown file paths.
+        ``ReportPaths`` containing the written file paths.
 
     Raises:
-        ReportWriteError: If the task name is unrecognized, path validation
-            fails, or writing to disk raises an ``OSError``.
+        ReportWriteError: If the task name or suffix is unsafe, path validation
+            fails, or writing raises an ``OSError``.
     """
     stem = _resolve_safe_stem(report.task_name)
+    if filename_suffix:
+        if not re.match(r"^_[a-z0-9_]+$", filename_suffix):
+            raise ReportWriteError(f"Unsafe filename suffix: {filename_suffix!r}")
+        stem = f"{stem}{filename_suffix}"
+
+    json_path: Path | None = None
+    md_path: Path | None = None
     try:
         outputs_dir.mkdir(parents=True, exist_ok=True)
-        json_path = _validate_target_path(outputs_dir, f"{stem}.json")
-        md_path = _validate_target_path(outputs_dir, f"{stem}.md")
-
-        json_payload = json.dumps(
-            report.model_dump(mode="json"), indent=2, ensure_ascii=False
-        )
-        json_path.write_text(json_payload + "\n", encoding="utf-8")
-        md_path.write_text(render_markdown(report), encoding="utf-8")
+        if output_format in {"both", "json"}:
+            json_path = _validate_target_path(outputs_dir, f"{stem}.json")
+            json_payload = json.dumps(
+                report.model_dump(mode="json"), indent=2, ensure_ascii=False
+            )
+            _atomic_write_text(json_path, json_payload + "\n")
+        if output_format in {"both", "markdown"}:
+            md_path = _validate_target_path(outputs_dir, f"{stem}.md")
+            _atomic_write_text(md_path, render_markdown(report))
     except OSError as err:
         raise ReportWriteError(
             f"Failed to write report files for task '{report.task_name}': {err}"

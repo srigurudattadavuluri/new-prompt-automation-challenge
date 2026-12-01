@@ -10,12 +10,13 @@ from prompt_automation.schemas.common import (
     CriticalityLevel,
     NonEmptyStr,
     NonEmptyStrList,
+    ProsCons,
     RiskItem,
     TaskReport,
 )
 
 
-class MedicalReport(TaskReport):
+class MedicalReport(TaskReport, ProsCons):
     """Structured safety and decision-support report for medical AI automation."""
 
     task_name: Literal["medical"] = "medical"

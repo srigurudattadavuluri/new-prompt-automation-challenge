@@ -1,5 +1,10 @@
-"""Service layer utilities for writing validated structured reports."""
+"""Service layer utilities for atomic report serialization."""
 
-from prompt_automation.services.report_writer import ReportPaths, write_report
+from prompt_automation.services.report_writer import (
+    OutputFormat,
+    ReportPaths,
+    report_exists,
+    write_report,
+)
 
-__all__ = ["ReportPaths", "write_report"]
+__all__ = ["OutputFormat", "ReportPaths", "report_exists", "write_report"]

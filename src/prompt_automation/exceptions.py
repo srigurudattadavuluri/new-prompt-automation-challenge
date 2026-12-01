@@ -20,6 +20,15 @@ class LLMInvocationError(PromptAutomationError):
 class OutputParsingError(PromptAutomationError):
     """Raised when the model output cannot be parsed or validated against the schema."""
 
+    def __init__(
+        self,
+        message: str,
+        *,
+        token_usage: dict[str, int] | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.token_usage: dict[str, int] = dict(token_usage or {})
+
 
 class GuardrailViolationError(PromptAutomationError):
     """Raised when parsed model output violates domain safety, PII, or secret guardrails."""

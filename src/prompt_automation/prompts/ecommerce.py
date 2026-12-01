@@ -1,8 +1,8 @@
 """Prompt template for Task 1: E-commerce AI automation evaluation."""
 
-from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 
-ECOMMERCE_PROMPT_V1 = "ecommerce-v1.0"
+ECOMMERCE_PROMPT_V1 = "ecommerce-v1.1"
 
 _SYSTEM_MESSAGE = """You are an objective AI systems analyst assistant, not an autonomous decision-maker.
 Evaluate the feasibility, risks, and mitigations of automating e-commerce workflows (medium criticality).
@@ -32,5 +32,6 @@ ECOMMERCE_PROMPT: ChatPromptTemplate = ChatPromptTemplate.from_messages(
     [
         ("system", _SYSTEM_MESSAGE),
         ("human", _HUMAN_MESSAGE),
+        MessagesPlaceholder("repair_messages", optional=True),
     ]
 )
