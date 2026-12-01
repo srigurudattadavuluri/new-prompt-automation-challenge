@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "prompt-automation"
-version = "0.1.0"
+version = "0.2.0"
 description = "Structured LangChain + Gemini pipeline for AI and quantum feasibility reports."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
-authors = [{ name = "Prompt Automation Team" }]
+authors = [{ name = "Dattu", email = "srigurudattadavuluri@gmail.com" }]
 dependencies = [
     "langchain==1.5.2",
     "langchain-core==1.8.5",
@@ -25,6 +25,9 @@ prompt-automation = "prompt_automation.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+prompt_automation = ["py.typed"]
 
 [tool.ruff]
 line-length = 88
@@ -57,6 +60,9 @@ warn_unused_configs = true
 testpaths = ["tests"]
 pythonpath = ["src", "."]
 addopts = "-v --cov=prompt_automation --cov-report=term-missing"
+markers = [
+    "live: integration tests requiring a live GOOGLE_API_KEY",
+]
 
 [tool.coverage.run]
 source = ["src/prompt_automation"]

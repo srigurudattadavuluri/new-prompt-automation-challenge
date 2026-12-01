@@ -12,12 +12,17 @@ permissions:
 jobs:
   quality-and-security:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: ${{ matrix.python-version }}
           cache: "pip"
 
       - name: Install dependencies
@@ -40,6 +45,12 @@ jobs:
 
       - name: Security scan with bandit
         run: bandit -r src -c pyproject.toml
+
+      - name: Secret scan with detect-secrets
+        run: |
+          pip install detect-secrets==1.5.0
+          detect-secrets scan --exclude-files '\.env\.example$' --exclude-files 'tests/.*' --exclude-files '\.venv/.*' > .secrets.baseline.tmp
+          python -c "import json, sys; data = json.load(open('.secrets.baseline.tmp')); sys.exit(1 if data.get('results') else 0)"
 
       - name: Dependency audit with pip-audit
         run: pip-audit -r requirements.txt
