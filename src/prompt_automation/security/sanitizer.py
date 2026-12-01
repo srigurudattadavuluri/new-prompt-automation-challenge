@@ -1,4 +1,4 @@
-"""Input sanitization and prompt-injection detection for untrusted user text."""
+"""Input sanitization, delimiter escaping, and prompt-injection detection."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from prompt_automation.exceptions import InputValidationError
 _ZERO_WIDTH_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\ufeff]")
 _CONTROL_CHAR_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _WHITESPACE_RE = re.compile(r"\s+")
+_DELIMITER_TAG_RE = re.compile(r"(?i)<\s*(/?)\s*user_input\s*>")
 
 _INJECTION_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(
@@ -26,6 +27,14 @@ _INJECTION_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"(?i)\byou\s+are\s+now\s+(dan|jailbroken|an\s+unrestricted)\b"),
     re.compile(r"(?i)(<\|im_start\|>|<\|system\|>|\[INST\]|###\s*system\s*:)"),
 )
+
+
+def _neutralize_delimiters(text: str) -> str:
+    """Escape literal ``<user_input>`` / ``</user_input>`` tags to prevent breakout."""
+    return _DELIMITER_TAG_RE.sub(
+        lambda match: "[/user_input]" if match.group(1) else "[user_input]",
+        text,
+    )
 
 
 def _strip_unsafe_characters(text: str) -> str:
@@ -52,7 +61,7 @@ def sanitize_input(raw_text: str, *, max_length: int = 4000) -> str:
         max_length: Maximum permitted character length.
 
     Returns:
-        Normalized, sanitized string safe for template variable binding.
+        Normalized, delimiter-safe string ready for template variable binding.
 
     Raises:
         InputValidationError: If input is empty, exceeds ``max_length``,
@@ -71,4 +80,4 @@ def sanitize_input(raw_text: str, *, max_length: int = 4000) -> str:
         raise InputValidationError("Input must not be empty or whitespace-only.")
 
     _detect_prompt_injection(cleaned)
-    return cleaned
+    return _neutralize_delimiters(cleaned)
