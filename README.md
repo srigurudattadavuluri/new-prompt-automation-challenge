@@ -1,6 +1,6 @@
 # Prompt Automation Challenge
 
-[![CI](https://github.com/srigurudattadavuluri/prompt-automation-challenge/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/srigurudattadavuluri/prompt-automation-challenge/actions/workflows/ci.yml)
+[![CI](https://github.com/srigurudattadavuluri/new-prompt-automation-challenge/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/srigurudattadavuluri/new-prompt-automation-challenge/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
