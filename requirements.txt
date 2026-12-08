@@ -2,7 +2,7 @@
 # Note: langchain-google-genai>=4.0.0 uses the consolidated google-genai SDK.
 langchain==1.5.2
 langchain-core==1.8.5
-langchain-google-genai==4.5.3
+langchain-google-genai==4.5.4
 google-genai==3.6.1
 pydantic==2.14.4
 pydantic-settings==2.16.3
